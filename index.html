@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOKKAIDO RALLY DASHBOARD</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Tailwind設定 -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        teal: { 500: '#14b8a6', 600: '#0d9488' },
+                        amber: { 500: '#f59e0b', 600: '#d97706' },
+                        indigo: { 500: '#6366f1', 600: '#4f46e5' },
+                        rose: { 500: '#f43f5e', 600: '#e11d48' },
+                        gray: { 500: '#6b7280', 600: '#4b5563', 750: '#2d3748', 850: '#1a202c' }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", Roboto, Arial, sans-serif;
+            font-size: 14px;
+        }
+        *:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+        .transition-smooth { transition: all 0.2s ease-in-out; }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* カスタムスクロールバー */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(156, 163, 175, 0.5); border-radius: 10px; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(75, 85, 99, 0.5); }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 h-screen overflow-hidden transition-smooth flex flex-col">
+    
+    <!-- ヘッダー (トップバー) -->
+    <header class="h-14 bg-gray-800 dark:bg-gray-950 text-white flex justify-between items-center px-4 shadow-md flex-none z-20 border-b border-gray-700">
+        <div class="flex items-center gap-3">
+            <i data-lucide="map" class="w-5 h-5 text-teal-400"></i>
+            <h1 class="text-lg font-bold tracking-wider">HOKKAIDO RALLY DASHBOARD</h1>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-4">
+            <span class="text-xs text-gray-400 hidden sm:inline">北海道道の駅 完全制覇ナビゲーション</span>
+            
+            <!-- 開き方ガイド案内ボタン追加 -->
+            <button onclick="showHelpGuide()" class="p-2 rounded-full hover:bg-gray-700 transition-smooth" aria-label="ローカルファイルの開き方" title="ローカルファイルの開き方">
+                <i data-lucide="help-circle" class="w-5 h-5"></i>
+            </button>
+
+            <!-- ブックマーク案内ボタン追加 -->
+            <button onclick="showBookmarkGuide()" class="p-2 rounded-full hover:bg-gray-700 transition-smooth" aria-label="ブックマーク・ホーム画面に追加" title="ブックマーク・ホーム画面に追加">
+                <i data-lucide="bookmark" class="w-5 h-5"></i>
+            </button>
+
+            <!-- データ管理設定ボタン追加 -->
+            <button onclick="openSettings()" class="p-2 rounded-full hover:bg-gray-700 transition-smooth" aria-label="データ管理・設定" title="データ出力とバックアップ">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+            </button>
+            <button onclick="toggleDarkMode()" class="p-2 rounded-full hover:bg-gray-700 transition-smooth" aria-label="ダークモード切替">
+                <i id="darkModeIcon" data-lucide="moon" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 3ペインメインコンテナ -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- ペイン1: サイドバー (プロジェクト一覧) -->
+        <aside class="w-full sm:w-1/3 lg:w-1/4 xl:w-72 bg-gray-50 dark:bg-gray-850 border-r border-gray-200 dark:border-gray-700 flex flex-col h-full z-10" id="pane1">
+            <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex-none bg-white dark:bg-gray-800">
+                <h2 class="font-bold text-sm text-gray-500 dark:text-gray-400 uppercase tracking-wider">Projects</h2>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-2" id="projectListContainer">
+                <!-- プロジェクトリスト -->
+            </div>
+        </aside>
+
+        <!-- ペイン2: 中央 (Day一覧) -->
+        <main class="hidden sm:flex flex-col w-full sm:w-1/3 lg:w-1/3 xl:w-96 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 h-full" id="pane2">
+            <div id="pane2Header" class="p-4 border-b border-gray-200 dark:border-gray-700 flex-none min-h-[4rem] flex flex-col justify-center">
+                <p class="text-sm text-gray-500">プロジェクトを選択してください</p>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-2" id="dayListContainer">
+                <!-- Dayリスト -->
+            </div>
+        </main>
+
+        <!-- ペイン3: 右側 (詳細ルート・チェックイン) -->
+        <section class="hidden lg:flex flex-col flex-1 bg-gray-50 dark:bg-gray-900 h-full relative" id="pane3">
+             <div id="pane3Header" class="p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex-none min-h-[4rem] flex items-center justify-between">
+                <p class="text-sm text-gray-500">Dayを選択してください</p>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-4 lg:p-6 pb-24" id="detailContainer">
+                <div class="flex h-full items-center justify-center text-gray-400">
+                    <div class="text-center">
+                        <i data-lucide="map-pin" class="w-12 h-12 mx-auto mb-4 opacity-50"></i>
+                        <p>左側のリストからルートを選択してください</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+    
+    <!-- モバイル用戻るボタン -->
+    <button id="mobileBackButton" onclick="goBackMobile()" class="sm:hidden hidden fixed bottom-6 right-6 p-4 bg-gray-800 dark:bg-gray-700 text-white rounded-full shadow-xl z-50">
+        <i data-lucide="arrow-left" class="w-6 h-6"></i>
+    </button>
+
+    <!-- トースト通知エリア -->
+    <div id="toastContainer" class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none" role="status" aria-live="polite"></div>
+
+    <!-- 使い方・開き方案内モーダル -->
+    <div id="helpModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col relative" role="dialog" aria-modal="true">
+            <div class="flex justify-between items-center border-b dark:border-gray-700 p-4 shrink-0">
+                <h3 class="font-bold text-lg flex items-center gap-2">
+                    <i data-lucide="help-circle" class="w-5 h-5 text-teal-500"></i>ローカルファイルの開き方
+                </h3>
+                <button onclick="closeHelpGuide()" class="text-gray-500 hover:text-gray-800 dark:hover:text-white rounded-full p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-4 overflow-y-auto custom-scrollbar text-sm text-gray-700 dark:text-gray-300 space-y-4">
+                <p>AndroidのChromeでローカル（SDカードや内部ストレージ）のHTMLファイルを開くのは、少しコツがいります。以下の方法で確実にChrome本体で開き、その後「ホーム画面に追加」を行ってください。</p>
+                
+                <div class="bg-gray-50 dark:bg-gray-900 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <h4 class="font-bold mb-2 text-gray-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="globe" class="w-4 h-4 text-blue-500"></i> 方法1：URLバーに直接パスを入力（一番確実）
+                    </h4>
+                    <ol class="list-decimal list-inside space-y-2 ml-1">
+                        <li>Chromeを開きます。</li>
+                        <li>URLバーに以下のように入力して確定（Go）します。
+                            <ul class="list-disc list-inside ml-6 mt-1 text-xs space-y-1 text-gray-500 dark:text-gray-400">
+                                <li>内部ストレージのDownloadフォルダの場合：<br><code class="bg-gray-200 dark:bg-gray-700 px-1 rounded text-gray-800 dark:text-gray-200">file:///sdcard/Download/ファイル名.html</code></li>
+                                <li>SDカードの場合（一般的な例）：<br><code class="bg-gray-200 dark:bg-gray-700 px-1 rounded text-gray-800 dark:text-gray-200">file:///storage/0000-0000/ファイル名.html</code><br>（※0000の部分はSDカードの固有ID等）</li>
+                            </ul>
+                        </li>
+                        <li>アプリ画面が表示されたら、右上のメニューから「ホーム画面に追加」または「ブックマーク」を行ってください。</li>
+                    </ol>
+                </div>
+
+                <div class="bg-gray-50 dark:bg-gray-900 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <h4 class="font-bold mb-2 text-gray-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="folder-open" class="w-4 h-4 text-amber-500"></i> 方法2：ファイルマネージャーから選んで開く
+                    </h4>
+                    <ol class="list-decimal list-inside space-y-2 ml-1">
+                        <li>ファイル管理アプリ（Filesなど）を開き、HTMLファイルを見つけます。</li>
+                        <li>ファイルを長押しするか、横の「︙」をタップします。</li>
+                        <li>「別のアプリで開く（Open with）」または「共有」を選択します。</li>
+                        <li>一覧の中から「Chrome」を選択します。</li>
+                        <li>Chromeで開いたら、右上のメニューから「ホーム画面に追加」を行ってください。</li>
+                    </ol>
+                </div>
+
+                <div class="bg-gray-50 dark:bg-gray-900 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <h4 class="font-bold mb-2 text-gray-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i> 【重要】Android 15でのアクセス権限設定
+                    </h4>
+                    <p class="text-xs text-gray-600 dark:text-gray-400 mb-2 mt-1">Android 15ではセキュリティ強化により、Chromeでファイルを開くと「アクセス拒否」になる場合があります。その際はこちらを設定してください。</p>
+                    <ol class="list-decimal list-inside space-y-2 ml-1 text-sm">
+                        <li>端末の <strong>「設定」</strong> アプリを開きます。</li>
+                        <li><strong>「アプリ」</strong> ＞ <strong>「Chrome」</strong> を選択します。</li>
+                        <li><strong>「権限」</strong> をタップします。</li>
+                        <li><strong>「写真と動画」</strong>等のファイル関連項目を <strong>「許可」</strong> します。<br><span class="text-xs text-gray-500 ml-5 block mt-1">※設定内に「すべてのファイルへのアクセス」がある場合は、そちらのスイッチもオンにしてください。</span></li>
+                    </ol>
+                </div>
+
+                <div class="bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-400 p-3 rounded-lg flex gap-2 items-start border border-amber-200 dark:border-amber-800">
+                    <i data-lucide="lightbulb" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-bold mb-1">ポイント</p>
+                        <p class="text-xs leading-relaxed">一度Chromeで開くことができたら、すかさず「ホーム画面に追加」をしてしまうのが圧倒的におすすめです。次回からは本物のアプリと同じようにアイコンをタップするだけで全画面で起動するようになります。</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-4 border-t dark:border-gray-700 shrink-0">
+                <button onclick="closeHelpGuide()" class="w-full bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-white p-3 rounded-lg font-bold transition-smooth">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ブックマーク・ホーム画面追加 案内モーダル -->
+    <div id="bookmarkModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-sm w-full p-6 flex flex-col gap-4 relative" role="dialog" aria-modal="true">
+            <div class="flex justify-between items-center border-b dark:border-gray-700 pb-3">
+                <h3 class="font-bold text-lg flex items-center gap-2">
+                    <i data-lucide="bookmark" class="w-5 h-5 text-amber-500"></i>登録してすぐ起動
+                </h3>
+                <button onclick="closeBookmarkGuide()" class="text-gray-500 hover:text-gray-800 dark:hover:text-white rounded-full p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4 text-sm text-gray-700 dark:text-gray-300 mt-2">
+                <p>SDカードのローカルファイルを次回から簡単に開けるよう、ブラウザの機能で登録してください。</p>
+                
+                <div class="bg-gray-50 dark:bg-gray-900 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <h4 class="font-bold mb-3 text-gray-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i> Android Chrome の場合
+                    </h4>
+                    <ol class="list-decimal list-inside space-y-2">
+                        <li>ブラウザ右上のメニュー <span class="font-bold bg-gray-200 dark:bg-gray-700 px-1 rounded">︙</span> をタップ</li>
+                        <li>
+                            <span class="font-bold">「ホーム画面に追加」</span> を選択
+                            <p class="text-xs text-gray-500 mt-1 ml-5">※アプリアイコンとして登録され、次回から全画面で起動できて最もおすすめです。</p>
+                        </li>
+                        <li class="pt-1">
+                            または <span class="font-bold">「☆（ブックマーク）」</span> をタップして保存
+                        </li>
+                    </ol>
+                </div>
+            </div>
+            <button onclick="closeBookmarkGuide()" class="w-full bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-white p-3 rounded-lg font-bold transition-smooth mt-2">
+                閉じる
+            </button>
+        </div>
+    </div>
+
+    <!-- データ管理モーダル -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-sm w-full p-6 flex flex-col gap-4 relative" role="dialog" aria-modal="true">
+            <div class="flex justify-between items-center border-b dark:border-gray-700 pb-3">
+                <h3 class="font-bold text-lg">データ管理・設定</h3>
+                <button onclick="closeSettings()" class="text-gray-500 hover:text-gray-800 dark:hover:text-white rounded-full p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4 mt-2">
+                <!-- CSV出力機能 -->
+                <div>
+                    <button onclick="exportToCSV()" class="w-full flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white p-3 rounded-lg font-bold transition-smooth shadow">
+                        <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                        実績をCSVで出力
+                    </button>
+                    <p class="text-[11px] text-gray-500 mt-1">クリア日時を含む全データをExcel等で開ける形式で出力します。</p>
+                </div>
+
+                <hr class="border-gray-200 dark:border-gray-700">
+
+                <!-- 完全バックアップ機能 -->
+                <div class="space-y-2">
+                    <button onclick="exportData()" class="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white p-3 rounded-lg font-bold transition-smooth shadow">
+                        <i data-lucide="download" class="w-5 h-5"></i>
+                        バックアップを保存 (JSON)
+                    </button>
+                    
+                    <label class="w-full flex items-center justify-center gap-2 border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-gray-700 dark:text-gray-300 p-3 rounded-lg font-bold cursor-pointer transition-smooth group">
+                        <i data-lucide="upload" class="w-5 h-5 text-gray-400 group-hover:text-indigo-500"></i>
+                        バックアップを復元
+                        <input type="file" accept=".json" class="hidden" onchange="importData(event)">
+                    </label>
+                    <div class="bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-400 p-2 rounded text-[11px] flex gap-1 items-start mt-2 border border-amber-200 dark:border-amber-800">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                        <p>Androidのブラウザ仕様により、データが突然消去される可能性があります。定期的にバックアップ(JSON)を保存してください。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+        
+        // ============================================
+        // データ定義
+        // ============================================
+        const STORAGE_KEY = 'rally_portal_data_gt8d_v6'; 
+        const BASE_LOCATION = "北海道苫前郡苫前町字旭38-67";
+        
+        let RALLY_DATA = {
+            dohoku_cleared: {
+                id: 'dohoku_cleared', title: '道北・日本海側クリア済み', subtitle: '稚内〜当別 ＆ 内陸部 制覇の証', color: 'gray', totalDistance: '制覇済み',
+                days: [
+                    {
+                        day: 1, date: "実績一覧", title: "道北・オロロンライン コンプリート駅", totalDistance: "完了",
+                        blocks: [
+                            { blockId: "p0_b1", title: "オロロンライン北部 (稚内〜苫前)", points: [
+                                { id: "c_wakka", type: "station", num: "済", name: "わっかない", time: "-", distance: "-", query: "道の駅 わっかない", memo: "最北端・クリア済" },
+                                { id: "c_teshio", type: "station", num: "済", name: "てしお", time: "-", distance: "-", query: "道の駅 てしお", memo: "クリア済" },
+                                { id: "c_enbetsu", type: "station", num: "済", name: "えんべつ富士見", time: "-", distance: "-", query: "道の駅 えんべつ富士見", memo: "クリア済" },
+                                { id: "c_shosan", type: "station", num: "済", name: "しょさんべつ", time: "-", distance: "-", query: "道の駅 しょさんべつ", memo: "クリア済" },
+                                { id: "c_haboro", type: "station", num: "済", name: "ほっと♡はぼろ", time: "-", distance: "-", query: "道の駅 ほっと♡はぼろ", memo: "クリア済" },
+                                { id: "c_toma", type: "station", num: "済", name: "風Wとままえ", time: "-", distance: "-", query: "道の駅 風Wとままえ", memo: "本拠地周辺・クリア済" }
+                            ]},
+                            { blockId: "p0_b2", title: "宗谷・道北内陸エリア", points: [
+                                { id: "c_saru", type: "station", num: "済", name: "さるふつ公園", time: "-", distance: "-", query: "道の駅 さるふつ公園", memo: "クリア済" },
+                                { id: "c_hama", type: "station", num: "済", name: "北オホーツクはまとんべつ", time: "-", distance: "-", query: "道の駅 北オホーツクはまとんべつ", memo: "クリア済" },
+                                { id: "c_naka", type: "station", num: "済", name: "ピンネシリ", time: "-", distance: "-", query: "道の駅 ピンネシリ", memo: "中頓別・クリア済" },
+                                { id: "c_otoi", type: "station", num: "済", name: "おといねっぷ", time: "-", distance: "-", query: "道の駅 おといねっぷ", memo: "クリア済" },
+                                { id: "c_nakag", type: "station", num: "済", name: "なかがわ", time: "-", distance: "-", query: "道の駅 なかがわ", memo: "クリア済" }
+                            ]},
+                            { blockId: "p0_b3", title: "オロロンライン南部〜石狩 (苫前〜当別)", points: [
+                                { id: "c_obia", type: "station", num: "済", name: "おびら鰊番屋", time: "-", distance: "-", query: "道の駅 おびら鰊番屋", memo: "クリア済" },
+                                { id: "c_rumoi", type: "station", num: "済", name: "るもい", time: "-", distance: "-", query: "道の駅 るもい", memo: "クリア済" },
+                                { id: "c_ishikari", type: "station", num: "済", name: "石狩「あいろーど厚田」", time: "-", distance: "-", query: "道の駅 石狩「あいろーど厚田」", memo: "クリア済" },
+                                { id: "c_tobetsu", type: "station", num: "済", name: "北欧の風 道の駅とうべつ", time: "-", distance: "-", query: "道の駅 北欧の風 道の駅とうべつ", memo: "クリア済" }
+                            ]},
+                            { blockId: "p0_b4", title: "空知・上川内陸ルート (当別〜幌加内)", points: [
+                                { id: "c_tsukigata", type: "station", num: "済", name: "275つきがた", time: "-", distance: "-", query: "道の駅 275つきがた", memo: "クリア済" },
+                                { id: "c_tsurunuma", type: "station", num: "済", name: "つるぬま", time: "-", distance: "-", query: "道の駅 つるぬま", memo: "クリア済" },
+                                { id: "c_uryu", type: "station", num: "済", name: "田園の里うりゅう", time: "-", distance: "-", query: "道の駅 田園の里うりゅう", memo: "クリア済" },
+                                { id: "c_hokuryu", type: "station", num: "済", name: "サンフラワー北竜", time: "-", distance: "-", query: "道の駅 サンフラワー北竜", memo: "クリア済" },
+                                { id: "c_chippu", type: "station", num: "済", name: "鐘のなるまち・ちっぷべつ", time: "-", distance: "-", query: "道の駅 鐘のなるまち・ちっぷべつ", memo: "クリア済" },
+                                { id: "c_fukagawa", type: "station", num: "済", name: "ライスランドふかがわ", time: "-", distance: "-", query: "道の駅 ライスランドふかがわ", memo: "クリア済" },
+                                { id: "c_asahikawa", type: "station", num: "済", name: "あさひかわ", time: "-", distance: "-", query: "道の駅 あさひかわ", memo: "クリア済" },
+                                { id: "c_higashikawa", type: "station", num: "済", name: "ひがしかわ「道草館」", time: "-", distance: "-", query: "道の駅 ひがしかわ「道草館」", memo: "クリア済" },
+                                { id: "c_horokanai", type: "station", num: "済", name: "森と湖の里ほろかない", time: "-", distance: "-", query: "道の駅 森と湖の里ほろかない", memo: "クリア済" }
+                            ]}
+                        ]
+                    }
+                ]
+            },
+            hokkaido: {
+                id: 'hokkaido', title: 'オホーツク・道東制覇RALLY', subtitle: 'オホーツク・道東コンプリート', color: 'teal', totalDistance: '約1,370km',
+                days: [
+                    { day: 1, date: "Day 1 (7/17)", title: "豊富12:00発 → オホーツク沿岸 → 湧別(泊)", totalDistance: "約200km", blocks: [
+                        { blockId: "h_d1_b1", title: "豊富 〜 紋別 〜 上湧別", points: [
+                            { id: "h_start", type: "start", name: "北豊富変電所 出発", time: "12:00", distance: "-", query: "北海道北部風力送電株式会社 北豊富変電所" },
+                            { id: "h1", type: "station", num: 1, name: "マリーンアイランド岡島", time: "14:30", distance: "145km", query: "道の駅 マリーンアイランド岡島" },
+                            { id: "h2", type: "station", num: 2, name: "おうむ", time: "15:30", distance: "43km", query: "道の駅 おうむ" },
+                            { id: "h3", type: "station", num: 3, name: "おこっぺ", time: "16:15", distance: "30km", query: "道の駅 おこっぺ" },
+                            { id: "h4", type: "station", num: 4, name: "にしおこっぺ花夢", time: "17:15", distance: "27km", query: "道の駅 にしおこっぺ花夢", memo: "※スタンプのみ可能性あり" },
+                            { id: "h5", type: "station", num: 5, name: "香りの里たきのうえ", time: "18:15", distance: "30km", query: "道の駅 香りの里たきのうえ", memo: "※スタンプのみ可能性あり" },
+                            { id: "h6", type: "station", num: 6, name: "オホーツク紋別", time: "19:15", distance: "40km", query: "道の駅 オホーツク紋別" },
+                            { id: "h7", type: "station", num: 7, name: "かみゆうべつ温泉", time: "20:00", distance: "25km", query: "道の駅 かみゆうべつ温泉チューリップの湯", memo: "施設内温泉あり・車中泊推奨" }
+                        ]}
+                    ]},
+                    { day: 2, date: "Day 2 (7/18)", title: "湧別発 → 沿岸直進 → 知床 → 尾岱沼(泊)", totalDistance: "約325km", blocks: [
+                        { blockId: "h_d2_b1", title: "オホーツク沿岸直進", points: [
+                            { id: "h_d2_start", type: "start", name: "湧別 出発", time: "08:30", distance: "-", query: "道の駅 かみゆうべつ温泉チューリップの湯" },
+                            { id: "h8", type: "station", num: 8, name: "愛ランド湧別", time: "09:00", distance: "15km", query: "道の駅 愛ランド湧別" },
+                            { id: "h9", type: "station", num: 9, name: "サロマ湖", time: "10:00", distance: "35km", query: "道の駅 サロマ湖" },
+                            { id: "h12", type: "station", num: 10, name: "流氷街道網走", time: "11:30", distance: "55km", query: "道の駅 流氷街道網走" },
+                            { id: "h14", type: "station", num: 11, name: "はなやか小清水", time: "12:15", distance: "20km", query: "道の駅 はなやか小清水" },
+                            { id: "h15", type: "station", num: 12, name: "しゃり", time: "13:00", distance: "20km", query: "道の駅 しゃり" }
+                        ]},
+                        { blockId: "h_d2_b2", title: "知床峠越え 〜 おだいとう", points: [
+                            { id: "h16", type: "station", num: 13, name: "うとろ・シリエトク", time: "14:00", distance: "40km", query: "道の駅 うとろ・シリエトク" },
+                            { id: "h17", type: "station", num: 14, name: "知床・らうす", time: "15:30", distance: "30km", query: "道の駅 知床・らうす" },
+                            { id: "h18", type: "station", num: 15, name: "おだいとう", time: "17:30", distance: "70km", query: "道の駅 おだいとう", memo: "近隣に温泉・車中泊拠点" }
+                        ]}
+                    ]},
+                    { day: 3, date: "Day 3 (7/19)", title: "尾岱沼発 → 太平洋側西進 → 清里(泊)", totalDistance: "約340km", blocks: [
+                        { blockId: "h_d3_b1", title: "根室 〜 厚岸 〜 白糠", points: [
+                            { id: "h_d3_start", type: "start", name: "尾岱沼 出発", time: "08:00", distance: "-", query: "道の駅 おだいとう" },
+                            { id: "h19", type: "station", num: 16, name: "スワン44ねむろ", time: "09:00", distance: "55km", query: "道の駅 スワン44ねむろ" },
+                            { id: "h20", type: "station", num: 17, name: "厚岸グルメパーク", time: "10:30", distance: "60km", query: "道の駅 厚岸グルメパーク" },
+                            { id: "h21", type: "station", num: 18, name: "しらぬか恋問", time: "12:00", distance: "65km", query: "道の駅 しらぬか恋問" }
+                        ]},
+                        { blockId: "h_d3_b2", title: "阿寒 〜 摩周 〜 清里", points: [
+                            { id: "h22", type: "station", num: 19, name: "阿寒丹頂の里", time: "13:00", distance: "30km", query: "道の駅 阿寒丹頂の里" },
+                            { id: "h24", type: "station", num: 20, name: "摩周温泉", time: "14:30", distance: "75km", query: "道の駅 摩周温泉" },
+                            { id: "h26", type: "station", num: 21, name: "パパスランドさっつる", time: "16:00", distance: "55km", query: "道の駅 パパスランドさっつる", memo: "施設内天然温泉あり・車中泊推奨" }
+                        ]}
+                    ]},
+                    { day: 4, date: "Day 4 (7/20)", title: "清里発 → 内陸横断 → 美深(泊)", totalDistance: "約405km", blocks: [
+                        { blockId: "h_d4_b1", title: "清里 〜 美幌峠 〜 当麻 (内陸横断)", points: [
+                            { id: "h_d4_start", type: "start", name: "清里 出発", time: "08:30", distance: "-", query: "道の駅 パパスランドさっつる" },
+                            { id: "h13", type: "station", num: 22, name: "ノンキーランドひがしもこと", time: "09:30", distance: "40km", query: "道の駅 ノンキーランド ひがしもこと" },
+                            { id: "h11", type: "station", num: 23, name: "メルヘンの丘めまんべつ", time: "10:00", distance: "15km", query: "道の駅 メルヘンの丘めまんべつ" },
+                            { id: "h25", type: "station", num: 24, name: "ぐるっとパノラマ美幌峠", time: "11:00", distance: "35km", query: "道の駅 ぐるっとパノラマ美幌峠" },
+                            { id: "h_aioi", type: "station", num: 25, name: "あいおい", time: "11:45", distance: "25km", query: "道の駅 あいおい" },
+                            { id: "h10", type: "station", num: 26, name: "おんねゆ温泉", time: "13:00", distance: "45km", query: "道の駅 おんねゆ温泉" },
+                            { id: "h27", type: "station", num: 27, name: "遠軽 森のオホーツク", time: "14:00", distance: "45km", query: "道の駅 遠軽 森のオホーツク" },
+                            { id: "h29", type: "station", num: 28, name: "しらたき", time: "14:45", distance: "35km", query: "道の駅 しらたき" },
+                            { id: "h30", type: "station", num: 29, name: "とうま", time: "16:00", distance: "80km", query: "道の駅 とうま" }
+                        ]},
+                        { blockId: "h_d4_b2", title: "剣淵・士別・名寄 〜 美深", points: [
+                            { id: "h31", type: "station", num: 30, name: "絵本の里けんぶち", time: "17:00", distance: "45km", query: "道の駅 絵本の里けんぶち" },
+                            { id: "h32", type: "station", num: 31, name: "侍・しべつ", time: "17:30", distance: "15km", query: "道の駅 侍・しべつ" },
+                            { id: "h33", type: "station", num: 32, name: "もち米の里☆なよろ", time: "18:00", distance: "20km", query: "道の駅 もち米の里☆なよろ" },
+                            { id: "h34", type: "station", num: 33, name: "びふか", time: "18:45", distance: "30km", query: "道の駅 びふか", memo: "びふか温泉併設・車中泊推奨" }
+                        ]}
+                    ]},
+                    { day: 5, date: "Day 5 (7/21)", title: "美深発 → 豊富ゴール", totalDistance: "約100km", blocks: [
+                        { blockId: "h_d5_b1", title: "日本海側へ帰還", points: [
+                            { id: "h_d5_start", type: "start", name: "びふか 出発", time: "08:30", distance: "-", query: "道の駅 びふか" },
+                            { id: "h_goal", type: "goal", num: "G", name: "北豊富変電所 到着", time: "10:30", distance: "100km", query: "北海道北部風力送電株式会社 北豊富変電所", memo: "完全制覇！" }
+                        ]}
+                    ]}
+                ]
+            },
+            sorachi: {
+                id: 'sorachi', title: '空知やり残しRALLY', subtitle: '空知一筆書き攻略', color: 'amber', totalDistance: '約450km',
+                days: [
+                    { day: 1, date: "Day 1 (日帰り)", title: "苫前発着 空知時計回り 1日攻略", totalDistance: "約450km", blocks: [
+                        { blockId: "s_d1_b1", title: "空知・新篠津 1日攻略ルート", points: [
+                            { id: "s_start", type: "start", name: "苫前町字旭 出発", time: "07:00", distance: "-", query: BASE_LOCATION },
+                            { id: "s13", type: "station", num: 1, name: "スタープラザ芦別", time: "09:30", distance: "110km", query: "道の駅 スタープラザ芦別" },
+                            { id: "s12", type: "station", num: 2, name: "うたしないチロルの湯", time: "10:15", distance: "20km", query: "道の駅 うたしないチロルの湯" },
+                            { id: "s9", type: "station", num: 3, name: "三笠", time: "11:15", distance: "35km", query: "道の駅 三笠" },
+                            { id: "s11", type: "station", num: 4, name: "夕張メロード", time: "12:45", distance: "50km", query: "道の駅 夕張メロード", memo: "昼食推奨" },
+                            { id: "s10", type: "station", num: 5, name: "マオイの丘公園", time: "14:00", distance: "30km", query: "道の駅 マオイの丘公園" },
+                            { id: "s_shinshinotsu", type: "station", num: 6, name: "しんしのつ", time: "15:00", distance: "35km", query: "道の駅 しんしのつ" },
+                            { id: "s6", type: "station", num: 7, name: "ハウスヤルビ奈井江", time: "16:00", distance: "45km", query: "道の駅 ハウスヤルビ奈井江" },
+                            { id: "s1", type: "station", num: 8, name: "たきかわ", time: "16:45", distance: "25km", query: "道の駅 たきかわ" },
+                            { id: "s_goal", type: "goal", num: "G", name: "苫前町字旭 到着", time: "18:30", distance: "100km", query: BASE_LOCATION }
+                        ]}
+                    ]}
+                ]
+            },
+            tokachi: {
+                id: 'tokachi', title: '富良野・十勝完全制覇RALLY', subtitle: '十勝管内19駅・1泊2日強行軍', color: 'indigo', totalDistance: '約900km',
+                days: [
+                    { day: 1, date: "Day 1", title: "富良野 〜 陸別 〜 十勝川温泉", totalDistance: "約480km", blocks: [
+                        { blockId: "t_d1_b1", title: "苫前 〜 富良野・占冠", points: [
+                            { id: "t_start", type: "start", name: "苫前町字旭 出発", time: "06:00", distance: "-", query: BASE_LOCATION },
+                            { id: "t1", type: "station", num: 1, name: "びえい「丘のくら」", time: "08:45", distance: "130km", query: "道の駅 びえい「丘のくら」" },
+                            { id: "t2", type: "station", num: 2, name: "びえい「白金ビルケ」", time: "09:30", distance: "20km", query: "道の駅 びえい「白金ビルケ」" },
+                            { id: "t3", type: "station", num: 3, name: "南ふらの", time: "10:30", distance: "30km", query: "道の駅 南ふらの" },
+                            { id: "t4", type: "station", num: 4, name: "自然体感しむかっぷ", time: "11:30", distance: "65km", query: "道の駅 自然体感しむかっぷ" }
+                        ]},
+                        { blockId: "t_d1_b2", title: "北十勝 〜 陸別", points: [
+                            { id: "t5", type: "station", num: 5, name: "しかおい", time: "12:45", distance: "15km", query: "道の駅 しかおい" },
+                            { id: "t6", type: "station", num: 6, name: "うりまく", time: "13:15", distance: "25km", query: "道の駅 うりまく" },
+                            { id: "t7", type: "station", num: 7, name: "かみしほろ", time: "14:00", distance: "15km", query: "道の駅 かみしほろ" },
+                            { id: "t8", type: "station", num: 8, name: "しほろ温泉", time: "14:30", distance: "10km", query: "道の駅 しほろ温泉" },
+                            { id: "t9", type: "station", num: 9, name: "ピア21しほろ", time: "15:00", distance: "60km", query: "道の駅 ピア21しほろ" },
+                            { id: "t12", type: "station", num: 10, name: "あしょろ銀河ホール21", time: "16:15", distance: "45km", query: "道の駅 あしょろ銀河ホール21" },
+                            { id: "t13", type: "station", num: 11, name: "オーロラタウンりくべつ・しばれ君", time: "17:15", distance: "45km", query: "道の駅 オーロラタウンりくべつ" }
+                        ]},
+                        { blockId: "t_d1_b3", title: "本別 〜 音更 〜 十勝川温泉(宿泊)", points: [
+                            { id: "t14", type: "station", num: 12, name: "ステラ★ほんべつ", time: "18:30", distance: "45km", query: "道の駅 ステラ★ほんべつ" },
+                            { id: "t10", type: "station", num: 13, name: "おとふけ", time: "19:40", distance: "10km", query: "道の駅 おとふけ" },
+                            { id: "t11", type: "station", num: 14, name: "ガーデンスパ十勝川温泉", time: "20:00", distance: "-", query: "道の駅 ガーデンスパ十勝川温泉", memo: "温泉施設・車中泊拠点" }
+                        ]}
+                    ]},
+                    { day: 2, date: "Day 2", title: "南十勝北上ルート → 苫前帰還", totalDistance: "約420km", blocks: [
+                        { blockId: "t_d2_b1", title: "東十勝 〜 南十勝海側", points: [
+                            { id: "t_d2_start", type: "start", name: "十勝川温泉 出発", time: "08:30", distance: "-", query: "道の駅 ガーデンスパ十勝川温泉" },
+                            { id: "t15", type: "station", num: 15, name: "うらほろ", time: "09:15", distance: "40km", query: "道の駅 うらほろ" },
+                            { id: "t17", type: "station", num: 16, name: "コスモール大樹", time: "10:30", distance: "60km", query: "道の駅 コスモール大樹" }
+                        ]},
+                        { blockId: "t_d2_b2", title: "内陸北上 〜 苫前帰還", points: [
+                            { id: "t16", type: "station", num: 17, name: "忠類", time: "11:00", distance: "15km", query: "道の駅 忠類" },
+                            { id: "t18", type: "station", num: 18, name: "さらべつ", time: "11:45", distance: "25km", query: "道の駅 さらべつ" },
+                            { id: "t19", type: "station", num: 19, name: "なかさつない", time: "12:15", distance: "15km", query: "道の駅 なかさつない" },
+                            { id: "t_goal", type: "goal", num: "G", name: "苫前町字旭 到着", time: "19:30", distance: "265km", query: BASE_LOCATION }
+                        ]}
+                    ]}
+                ]
+            },
+            iburihidaka: {
+                id: 'iburihidaka', title: '胆振・日高完全制覇RALLY', subtitle: '管内全10駅 完全ループ', color: 'rose', totalDistance: '約800km',
+                days: [
+                    { day: 1, date: "Day 1", title: "12:00発 洞爺・伊達 〜 室蘭(泊)", totalDistance: "約270km", blocks: [
+                        { blockId: "i_d1_b1", title: "苫前 〜 洞爺湖周辺へ", points: [
+                            { id: "i_start", type: "start", name: "苫前町字旭 出発", time: "12:00", distance: "-", query: BASE_LOCATION },
+                            { id: "i1", type: "station", num: 1, name: "とうや湖", time: "16:00", distance: "210km", query: "道の駅 とうや湖" },
+                            { id: "i_sobetsu", type: "station", num: "追", name: "そうべつ情報館i(アイ)", time: "16:30", distance: "15km", query: "道の駅 そうべつ情報館i" },
+                            { id: "i2", type: "station", num: 2, name: "あぷた", time: "17:15", distance: "15km", query: "道の駅 あぷた" }
+                        ]},
+                        { blockId: "i_d1_b2", title: "伊達 〜 室蘭 (宿泊)", points: [
+                            { id: "i3", type: "station", num: 3, name: "だて歴史の杜", time: "17:45", distance: "10km", query: "道の駅 だて歴史の杜" },
+                            { id: "i4", type: "station", num: 4, name: "みたら室蘭", time: "18:30", distance: "20km", query: "道の駅 みたら室蘭", memo: "むろらん温泉ゆらら隣接・宿泊" }
+                        ]}
+                    ]},
+                    { day: 2, date: "Day 2", title: "胆振東部 〜 日高南下(みついし泊)", totalDistance: "約250km", blocks: [
+                        { blockId: "i_d2_b1", title: "室蘭 〜 苫小牧・安平", points: [
+                            { id: "i_d2_start", type: "start", name: "室蘭 出発", time: "08:30", distance: "-", query: "道の駅 みたら室蘭" },
+                            { id: "i5", type: "station", num: 5, name: "ウトナイ湖", time: "10:00", distance: "65km", query: "道の駅 ウトナイ湖" },
+                            { id: "i6", type: "station", num: 6, name: "あびらD51ステーション", time: "10:45", distance: "15km", query: "道の駅 あびらD51ステーション" },
+                            { id: "i_eniwa", type: "station", num: "追", name: "花ロードえにわ", time: "11:45", distance: "35km", query: "道の駅 花ロードえにわ" },
+                            { id: "i_chitose", type: "station", num: "追", name: "サーモンパーク千歳", time: "12:15", distance: "15km", query: "道の駅 サーモンパーク千歳" }
+                        ]},
+                        { blockId: "i_d2_b2", title: "むかわ 〜 日高南下", points: [
+                            { id: "i7", type: "station", num: 7, name: "むかわ四季の館", time: "14:00", distance: "50km", query: "道の駅 むかわ四季の館", memo: "温泉併設" },
+                            { id: "i9", type: "station", num: 8, name: "サラブレッドロード新冠", time: "15:00", distance: "40km", query: "道の駅 サラブレッドロード新冠" },
+                            { id: "i10", type: "station", num: 9, name: "みついし", time: "16:00", distance: "30km", query: "道の駅 みついし", memo: "みついし昆布温泉併設・宿泊" }
+                        ]}
+                    ]},
+                    { day: 3, date: "Day 3", title: "みついし発 → 内陸北上 → 苫前帰還", totalDistance: "約280km", blocks: [
+                        { blockId: "i_d3_b1", title: "日高町経由で帰還", points: [
+                            { id: "i_d3_start", type: "start", name: "みついし 出発", time: "09:00", distance: "-", query: "道の駅 みついし" },
+                            { id: "i8", type: "station", num: 10, name: "樹海ロード日高", time: "11:00", distance: "90km", query: "道の駅 樹海ロード日高" },
+                            { id: "i_goal", type: "goal", num: "G", name: "苫前町字旭 到着", time: "14:30", distance: "190km", query: BASE_LOCATION }
+                        ]}
+                    ]}
+                ]
+            },
+            donan: {
+                id: 'donan', title: '道央・道南 3泊4日 RALLY', subtitle: '積丹・函館エリア制覇大ループ', color: 'indigo', totalDistance: '約1,100km',
+                days: [
+                    { day: 1, date: "Day 1", title: "苫前5時発 → 日本海側南下 〜 上ノ国(泊)", totalDistance: "約435km", blocks: [
+                        { blockId: "dn_d1_b1", title: "余市 〜 積丹半島", points: [
+                            { id: "dn_start", type: "waypoint", name: "苫前町字旭 出発", time: "05:00", distance: "-", query: BASE_LOCATION, memo: "早朝5時スタート！" },
+                            { id: "dn1", type: "station", num: 1, name: "スペース・アップルよいち", time: "08:45", distance: "210km", query: "道の駅 スペース・アップルよいち" },
+                            { id: "dn2", type: "station", num: 2, name: "オスコイ！かもえない", time: "10:00", distance: "45km", query: "道の駅 オスコイ！かもえない" },
+                            { id: "dn3", type: "station", num: 3, name: "いわない", time: "11:00", distance: "30km", query: "道の駅 いわない" }
+                        ]},
+                        { blockId: "dn_d1_b2", title: "日本海側ひたすら南下 〜 上ノ国", points: [
+                            { id: "dn10", type: "station", num: 4, name: "シェルプラザ・港", time: "12:00", distance: "40km", query: "道の駅 シェルプラザ・港" },
+                            { id: "dn11", type: "station", num: 5, name: "みなとま〜れ寿都", time: "12:45", distance: "25km", query: "道の駅 みなとま〜れ寿都" },
+                            { id: "dn12", type: "station", num: 6, name: "よってけ！島牧", time: "13:30", distance: "20km", query: "道の駅 よってけ！島牧" },
+                            { id: "dn15", type: "station", num: 7, name: "てっくいランド大成", time: "15:00", distance: "65km", query: "道の駅 てっくいランド大成" },
+                            { id: "dn16", type: "station", num: 8, name: "ルート229元和台", time: "16:00", distance: "40km", query: "道の駅 ルート229元和台" },
+                            { id: "dn18", type: "station", num: 9, name: "江差", time: "17:00", distance: "20km", query: "道の駅 江差" },
+                            { id: "dn19", type: "station", num: 10, name: "上ノ国モンジュ", time: "17:30", distance: "15km", query: "道の駅 上ノ国モンジュ", memo: "近隣に湯ノ岱温泉等あり・1泊目拠点" }
+                        ]}
+                    ]},
+                    { day: 2, date: "Day 2", title: "上ノ国発 → 渡島半島一周 〜 鹿部(泊)", totalDistance: "約235km", blocks: [
+                        { blockId: "dn_d2_b1", title: "松前・津軽海峡ルート", points: [
+                            { id: "dn_d2_start", type: "start", name: "上ノ国 出発", time: "08:30", distance: "-", query: "道の駅 上ノ国モンジュ" },
+                            { id: "dn20", type: "station", num: 11, name: "北前船 松前", time: "09:30", distance: "50km", query: "道の駅 北前船 松前" },
+                            { id: "dn21", type: "station", num: 12, name: "横綱の里ふくしま", time: "10:30", distance: "35km", query: "道の駅 横綱の里ふくしま" },
+                            { id: "dn22", type: "station", num: 13, name: "しりうち", time: "11:30", distance: "35km", query: "道の駅 しりうち" },
+                            { id: "dn23", type: "station", num: 14, name: "みそぎの郷 きこない", time: "12:15", distance: "20km", query: "道の駅 みそぎの郷 きこない" }
+                        ]},
+                        { blockId: "dn_d2_b2", title: "函館東海岸 〜 鹿部", points: [
+                            { id: "dn26", type: "station", num: 15, name: "なとわ・えさん", time: "14:00", distance: "60km", query: "道の駅 なとわ・えさん" },
+                            { id: "dn25", type: "station", num: 16, name: "縄文ロマン 南かやべ", time: "15:00", distance: "25km", query: "道の駅 縄文ロマン 南かやべ" },
+                            { id: "dn27", type: "station", num: 17, name: "しかべ間歇泉公園", time: "16:00", distance: "25km", query: "道の駅 しかべ間歇泉公園", memo: "近隣の鹿部温泉郷等で入浴・2泊目拠点" }
+                        ]}
+                    ]},
+                    { day: 3, date: "Day 3", title: "鹿部発 → 内浦湾北上 〜 ニセコ(泊)", totalDistance: "約220km", blocks: [
+                        { blockId: "dn_d3_b1", title: "森町 〜 噴火湾北上", points: [
+                            { id: "dn_d3_start", type: "start", name: "鹿部 出発", time: "09:00", distance: "-", query: "道の駅 しかべ間歇泉公園" },
+                            { id: "dn28", type: "station", num: 18, name: "つど〜る・プラザ・さわら", time: "09:30", distance: "15km", query: "道の駅 つど〜る・プラザ・さわら" },
+                            { id: "dn29", type: "station", num: 19, name: "YOU・遊・もり", time: "10:15", distance: "20km", query: "道の駅 YOU・遊・もり" },
+                            { id: "dn24", type: "station", num: 20, name: "なないろ・ななえ", time: "11:15", distance: "30km", query: "道の駅 なないろ・ななえ" },
+                            { id: "dn17", type: "station", num: 21, name: "あっさぶ", time: "12:30", distance: "45km", query: "道の駅 あっさぶ" },
+                            { id: "dn14", type: "station", num: 22, name: "とようら", time: "14:30", distance: "90km", query: "道の駅 とようら" },
+                            { id: "dn13", type: "station", num: 23, name: "くろまつない", time: "15:30", distance: "30km", query: "道の駅 くろまつない" },
+                            { id: "dn9", type: "station", num: 24, name: "らんこし・ふるさとの丘", time: "16:15", distance: "30km", query: "道の駅 らんこし・ふるさとの丘" },
+                            { id: "dn8", type: "station", num: 25, name: "ニセコビュープラザ", time: "17:00", distance: "20km", query: "道の駅 ニセコビュープラザ", memo: "周辺ニセコ温泉郷で入浴・3泊目拠点" }
+                        ]}
+                    ]},
+                    { day: 4, date: "Day 4", title: "ニセコ発 → 羊蹄山麓 〜 苫前帰還", totalDistance: "約250km", blocks: [
+                        { blockId: "dn_d4_b1", title: "羊蹄山麓 〜 中山峠 〜 帰還", points: [
+                            { id: "dn_d4_start", type: "start", name: "ニセコ 出発", time: "09:00", distance: "-", query: "道の駅 ニセコビュープラザ" },
+                            { id: "dn7", type: "station", num: 26, name: "真狩フラワーセンター", time: "09:30", distance: "15km", query: "道の駅 真狩フラワーセンター" },
+                            { id: "dn6", type: "station", num: 27, name: "230ルスツ", time: "10:00", distance: "15km", query: "道の駅 230ルスツ" },
+                            { id: "dn5", type: "station", num: 28, name: "名水の郷きょうごく", time: "11:00", distance: "30km", query: "道の駅 名水の郷きょうごく" },
+                            { id: "dn4", type: "station", num: 29, name: "カルデラ温泉 (あかいがわ代替)", time: "11:45", distance: "25km", query: "カルデラ温泉" },
+                            { id: "dn_nakayama", type: "station", num: "追", name: "望羊中山", time: "13:00", distance: "45km", query: "道の駅 望羊中山" },
+                            { id: "dn_goal", type: "goal", num: "G", name: "苫前町字旭 到着", time: "16:30", distance: "160km", query: BASE_LOCATION, memo: "道南完全制覇！" }
+                        ]}
+                    ]}
+                ]
+            }
+        };
+
+        // 初期クリア済みデータ (マイグレーション用・辞書型)
+        const initialDohokuCleared = [
+            "c_wakka", "c_saru", "c_hama", "c_naka", "c_otoi", "c_nakag",
+            "c_teshio", "c_enbetsu", "c_shosan", "c_haboro", "c_toma",
+            "c_obia", "c_rumoi", "c_ishikari", "c_tobetsu",
+            "c_tsukigata", "c_tsurunuma", "c_uryu", "c_hokuryu", "c_chippu", "c_fukagawa", "c_asahikawa", "c_higashikawa", "c_horokanai"
+        ].reduce((acc, id) => {
+            acc[id] = "過去の実績(記録済)";
+            return acc;
+        }, {});
+
+        // 全道道の駅 一覧表プロジェクトの自動生成
+        const allStationsProject = {
+            id: 'all_stations', title: '全道道の駅 一覧表', subtitle: '全駅マスターリスト (エリア別)', color: 'teal', totalDistance: '', days: []
+        };
+
+        let totalStationCount = 0;
+        let dayIndex = 1;
+        
+        Object.values(RALLY_DATA).forEach(proj => {
+            let pointsInProj = [];
+            proj.days.forEach(day => {
+                day.blocks.forEach(block => {
+                    block.points.forEach(p => {
+                        if (p.type === 'station') {
+                            pointsInProj.push({ ...p, originalRallyId: proj.id });
+                        }
+                    });
+                });
+            });
+            
+            if (pointsInProj.length > 0) {
+                allStationsProject.days.push({
+                    day: dayIndex++, date: proj.title.replace('RALLY', '').replace('クリア済み', '').trim(), title: `${pointsInProj.length}駅`, totalDistance: "一覧",
+                    blocks: [{ blockId: `all_b_${proj.id}`, title: `ルート内 登録駅一覧`, points: pointsInProj }]
+                });
+                totalStationCount += pointsInProj.length;
+            }
+        });
+
+        allStationsProject.totalDistance = `全 ${totalStationCount} 駅`;
+        
+        RALLY_DATA = { all_stations: allStationsProject, ...RALLY_DATA };
+
+        // ============================================
+        // 状態管理 (辞書型で日時を保持する形に進化)
+        // ============================================
+        let state = {
+            selectedProjectId: null,
+            selectedDayIndex: null,
+            darkMode: true,
+            activePane: 1,
+            completed: {
+                dohoku_cleared: initialDohokuCleared,
+                hokkaido: {}, sorachi: {}, tokachi: {}, iburihidaka: {}, donan: {}
+            }
+        };
+
+        // ============================================
+        // テーマカラー定義
+        // ============================================
+        const THEMES = {
+            gray: { bg: 'bg-gray-600', text: 'text-gray-600 dark:text-gray-400', border: 'border-gray-500', hover: 'hover:bg-gray-100 dark:hover:bg-gray-800', active: 'bg-gray-100 dark:bg-gray-800 border-l-4 border-l-gray-500' },
+            teal: { bg: 'bg-teal-600', text: 'text-teal-600 dark:text-teal-400', border: 'border-teal-500', hover: 'hover:bg-teal-50 dark:hover:bg-teal-900/30', active: 'bg-teal-50 dark:bg-teal-900/30 border-l-4 border-l-teal-500' },
+            amber: { bg: 'bg-amber-600', text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-500', hover: 'hover:bg-amber-50 dark:hover:bg-amber-900/30', active: 'bg-amber-50 dark:bg-amber-900/30 border-l-4 border-l-amber-500' },
+            indigo: { bg: 'bg-indigo-600', text: 'text-indigo-600 dark:text-indigo-400', border: 'border-indigo-500', hover: 'hover:bg-indigo-50 dark:hover:bg-indigo-900/30', active: 'bg-indigo-50 dark:bg-indigo-900/30 border-l-4 border-l-indigo-500' },
+            rose: { bg: 'bg-rose-600', text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-500', hover: 'hover:bg-rose-50 dark:hover:bg-rose-900/30', active: 'bg-rose-50 dark:bg-rose-900/30 border-l-4 border-l-rose-500' }
+        };
+
+        // ============================================
+        // ユーティリティ・ストレージ管理
+        // ============================================
+        function getRallyProgress(rallyId) {
+            const data = RALLY_DATA[rallyId];
+            let totalStations = 0;
+            let completedCount = 0;
+
+            if (rallyId === 'all_stations') {
+                data.days.forEach(d => d.blocks.forEach(b => b.points.forEach(p => {
+                    if (p.type === 'station') {
+                        totalStations++;
+                        const actualRallyId = p.originalRallyId || rallyId;
+                        if (state.completed[actualRallyId] && state.completed[actualRallyId][p.id]) {
+                            completedCount++;
+                        }
+                    }
+                })));
+            } else {
+                data.days.forEach(d => d.blocks.forEach(b => b.points.forEach(p => {
+                    if (p.type === 'station') { totalStations++; }
+                })));
+                completedCount = state.completed[rallyId] ? Object.keys(state.completed[rallyId]).length : 0;
+            }
+            
+            const progress = totalStations === 0 ? 0 : Math.round((completedCount / totalStations) * 100);
+            return { total: totalStations, completed: completedCount, progress: progress };
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = { success: 'bg-green-500', error: 'bg-red-500', info: 'bg-blue-500', warning: 'bg-yellow-500' };
+            
+            toast.className = `${colors[type]} text-white px-4 py-2 rounded shadow-lg transform transition-smooth opacity-0 text-sm flex items-center gap-2`;
+            toast.innerHTML = `<i data-lucide="info" class="w-4 h-4"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons({root: toast});
+            
+            setTimeout(() => toast.classList.remove('opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => container.removeChild(toast), 300);
+            }, 3000);
+        }
+
+        // ============================================
+        // データマイグレーションとロード処理
+        // ============================================
+        function loadData() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    const data = JSON.parse(stored);
+                    if (data.completed) {
+                        // マイグレーション: 以前の配列(IDリスト)形式から、日時を持つオブジェクト形式へ変換
+                        const migratedCompleted = {};
+                        for (const [key, value] of Object.entries(data.completed)) {
+                            if (Array.isArray(value)) {
+                                migratedCompleted[key] = {};
+                                value.forEach(id => { migratedCompleted[key][id] = "過去の実績(記録済)"; });
+                            } else {
+                                migratedCompleted[key] = value || {};
+                            }
+                        }
+                        
+                        // 初期クリア状態の担保
+                        if (Object.keys(migratedCompleted.dohoku_cleared || {}).length === 0) {
+                            migratedCompleted.dohoku_cleared = initialDohokuCleared;
+                        }
+
+                        state.completed = migratedCompleted;
+                    }
+                    if (data.darkMode !== undefined) state.darkMode = data.darkMode;
+                }
+            } catch (e) {
+                console.error('Storage load error:', e);
+            }
+            applyDarkMode();
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ completed: state.completed, darkMode: state.darkMode }));
+            } catch (e) {
+                showToast('データの保存に失敗しました', 'error');
+            }
+        }
+
+        // ============================================
+        // エクスポート / インポート (バックアップ＆CSV)機能
+        // ============================================
+        function openSettings() {
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        // モーダルの外側クリックで閉じる
+        document.getElementById('settingsModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('settingsModal')) closeSettings();
+        });
+
+        // 使い方・開き方案内モーダル制御
+        function showHelpGuide() {
+            document.getElementById('helpModal').classList.remove('hidden');
+        }
+
+        function closeHelpGuide() {
+            document.getElementById('helpModal').classList.add('hidden');
+        }
+
+        document.getElementById('helpModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('helpModal')) closeHelpGuide();
+        });
+
+        // ブックマーク案内モーダル制御
+        function showBookmarkGuide() {
+            document.getElementById('bookmarkModal').classList.remove('hidden');
+        }
+
+        function closeBookmarkGuide() {
+            document.getElementById('bookmarkModal').classList.add('hidden');
+        }
+
+        document.getElementById('bookmarkModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('bookmarkModal')) closeBookmarkGuide();
+        });
+
+        // CSVエクスポート
+        function exportToCSV() {
+            let csvContent = "\uFEFF"; // BOM (Excelでの文字化け防止)
+            csvContent += "プロジェクト,エリア/Day,駅名・スポット名,チェック状態,達成日時\n";
+
+            Object.values(RALLY_DATA).forEach(proj => {
+                if(proj.id === 'all_stations') return; // マスターリストはスキップ
+
+                proj.days.forEach(day => {
+                    day.blocks.forEach(block => {
+                        block.points.forEach(point => {
+                            if (point.type === 'station') {
+                                const actualRallyId = point.originalRallyId || proj.id;
+                                const compTime = state.completed[actualRallyId] && state.completed[actualRallyId][point.id];
+                                const status = compTime ? "済" : "未";
+                                const timeStr = compTime || "";
+                                
+                                // CSVエスケープ
+                                const escape = (str) => `"${String(str).replace(/"/g, '""')}"`;
+                                csvContent += `${escape(proj.title)},${escape(day.title)},${escape(point.name)},${status},${escape(timeStr)}\n`;
+                            }
+                        });
+                    });
+                });
+            });
+
+            downloadFile(csvContent, 'text/csv;charset=utf-8;', `Hokkaido_Rally_Data_${new Date().toISOString().slice(0, 10)}.csv`);
+            showToast('CSVデータを出力しました', 'success');
+            closeSettings();
+        }
+
+        // JSONバックアップ保存
+        function exportData() {
+            try {
+                const json = JSON.stringify(state, null, 2);
+                downloadFile(json, 'application/json', `Hokkaido_Rally_Backup_${new Date().toISOString().slice(0, 10)}.json`);
+                showToast('バックアップを保存しました', 'success');
+                closeSettings();
+            } catch (error) {
+                showToast('バックアップの保存に失敗しました', 'error');
+            }
+        }
+
+        // ファイルダウンロード汎用処理
+        function downloadFile(content, mimeType, filename) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // JSONバックアップ復元
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data && data.completed) {
+                        state.completed = data.completed;
+                        if (data.darkMode !== undefined) {
+                            state.darkMode = data.darkMode;
+                            applyDarkMode();
+                        }
+                        saveData();
+                        renderAll();
+                        closeSettings();
+                        showToast('データを復元しました', 'success');
+                    } else {
+                        showToast('不正なファイル形式です', 'error');
+                    }
+                } catch (error) {
+                    showToast('ファイルの読み込みに失敗しました', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // inputリセット
+        }
+
+        // ============================================
+        // ダークモード
+        // ============================================
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            applyDarkMode();
+            saveData();
+        }
+
+        function applyDarkMode() {
+            if (state.darkMode) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+            const icon = document.getElementById('darkModeIcon');
+            if (icon) {
+                icon.setAttribute('data-lucide', state.darkMode ? 'sun' : 'moon');
+                lucide.createIcons({root: icon.parentNode});
+            }
+        }
+
+        // ============================================
+        // UI レンダリング・ナビゲーション制御
+        // ============================================
+        function updateMobileView() {
+            const p1 = document.getElementById('pane1');
+            const p2 = document.getElementById('pane2');
+            const p3 = document.getElementById('pane3');
+            const backBtn = document.getElementById('mobileBackButton');
+            
+            if (window.innerWidth < 640) {
+                p1.classList.toggle('hidden', state.activePane !== 1);
+                p2.classList.toggle('hidden', state.activePane !== 2);
+                p2.classList.toggle('flex', state.activePane === 2);
+                p3.classList.toggle('hidden', state.activePane !== 3);
+                p3.classList.toggle('flex', state.activePane === 3);
+                backBtn.classList.toggle('hidden', state.activePane === 1);
+            } else if (window.innerWidth < 1024) {
+                p1.classList.remove('hidden');
+                p2.classList.remove('hidden'); p2.classList.add('flex');
+                
+                if (state.activePane === 3) {
+                    p2.classList.add('hidden');
+                    p3.classList.remove('hidden'); p3.classList.add('flex');
+                    backBtn.classList.remove('hidden');
+                } else {
+                    p3.classList.add('hidden');
+                    backBtn.classList.add('hidden');
+                }
+            } else {
+                p1.classList.remove('hidden');
+                p2.classList.remove('hidden'); p2.classList.add('flex');
+                p3.classList.remove('hidden'); p3.classList.add('flex');
+                backBtn.classList.add('hidden');
+            }
+        }
+
+        function goBackMobile() {
+            if (state.activePane > 1) {
+                state.activePane--;
+                if (state.activePane === 1) state.selectedProjectId = null;
+                updateMobileView();
+                renderAll();
+            }
+        }
+
+        window.addEventListener('resize', updateMobileView);
+
+        function selectProject(projectId) {
+            state.selectedProjectId = projectId;
+            state.selectedDayIndex = null;
+            state.activePane = 2;
+            updateMobileView();
+            renderAll();
+        }
+
+        function selectDay(index) {
+            state.selectedDayIndex = index;
+            state.activePane = 3;
+            updateMobileView();
+            renderAll();
+        }
+
+        // ============================================
+        // チェックイン処理 (日時記録付き)
+        // ============================================
+        function toggleCheck(rallyId, pointId) {
+            const rallyData = state.completed[rallyId] || {};
+            
+            if (rallyData[pointId]) {
+                // 解除
+                delete rallyData[pointId];
+            } else {
+                // 現在日時を取得して記録 (YYYY/MM/DD HH:MM)
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = (now.getMonth() + 1).toString().padStart(2, '0');
+                const d = now.getDate().toString().padStart(2, '0');
+                const h = now.getHours().toString().padStart(2, '0');
+                const min = now.getMinutes().toString().padStart(2, '0');
+                
+                rallyData[pointId] = `${y}/${m}/${d} ${h}:${min}`;
+            }
+            
+            state.completed[rallyId] = rallyData;
+            saveData();
+            
+            renderProjectList();
+            if (state.selectedProjectId && state.selectedDayIndex !== null) {
+                renderDetailPane();
+            }
+        }
+
+        function renderAll() {
+            renderProjectList();
+            renderDayList();
+            renderDetailPane();
+            lucide.createIcons();
+        }
+
+        // 1. プロジェクト一覧 (サイドバー)
+        function renderProjectList() {
+            const container = document.getElementById('projectListContainer');
+            let html = '';
+
+            Object.values(RALLY_DATA).forEach((proj, idx) => {
+                const isSelected = state.selectedProjectId === proj.id;
+                const theme = THEMES[proj.color];
+                const progress = getRallyProgress(proj.id);
+                
+                const activeClasses = isSelected ? theme.active : `border-l-4 border-transparent ${theme.hover}`;
+                const projectLabel = proj.id === 'all_stations' ? '<i data-lucide="list" class="w-3.5 h-3.5 inline mr-1"></i>MASTER LIST' : `Project 0${idx}`;
+
+                let distanceDisplay = '';
+                if (proj.totalDistance.includes('km') && proj.id !== 'all_stations') {
+                    const totalKmMatch = proj.totalDistance.match(/約([0-9,]+)km/);
+                    if (totalKmMatch) {
+                        const totalKm = parseInt(totalKmMatch[1].replace(',', ''), 10);
+                        const currentKm = Math.round(totalKm * (progress.progress / 100));
+                        distanceDisplay = `<span class="bg-gray-200 dark:bg-gray-700 text-[9px] px-1.5 py-0.5 rounded font-mono ml-2">${currentKm}km / ${totalKm}km</span>`;
+                    }
+                }
+
+                html += `
+                    <div onclick="selectProject('${proj.id}')" class="cursor-pointer p-3 rounded-r-lg transition-smooth ${activeClasses}">
+                        <div class="flex justify-between items-start mb-1">
+                            <span class="text-[10px] font-bold ${theme.text} uppercase flex items-center">${projectLabel}</span>
+                            ${progress.progress === 100 ? `<i data-lucide="check-circle-2" class="w-4 h-4 ${theme.text}"></i>` : ''}
+                        </div>
+                        <h3 class="font-bold text-gray-800 dark:text-gray-200 leading-tight">${proj.title}</h3>
+                        <div class="mt-2 flex items-center justify-between text-xs text-gray-500">
+                            <div class="flex items-center">
+                                <span>${progress.completed} / ${progress.total} 駅</span>
+                                ${distanceDisplay}
+                            </div>
+                            <span class="font-mono">${progress.progress}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 h-1 rounded-full mt-1 overflow-hidden">
+                            <div class="${theme.bg} h-1 rounded-full" style="width: ${progress.progress}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // 2. Day一覧 (中央ペイン)
+        function renderDayList() {
+            const container = document.getElementById('dayListContainer');
+            const header = document.getElementById('pane2Header');
+
+            if (!state.selectedProjectId) {
+                header.innerHTML = `<p class="text-sm text-gray-500 text-center w-full">プロジェクトを選択してください</p>`;
+                container.innerHTML = '';
+                return;
+            }
+
+            const proj = RALLY_DATA[state.selectedProjectId];
+            const theme = THEMES[proj.color];
+            
+            header.innerHTML = `
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="w-3 h-3 rounded-full ${theme.bg}"></span>
+                    <h2 class="font-bold text-lg text-gray-800 dark:text-gray-100 truncate">${proj.title}</h2>
+                </div>
+                <p class="text-xs text-gray-500 dark:text-gray-400">${proj.subtitle}</p>
+            `;
+
+            let html = '';
+            proj.days.forEach((day, idx) => {
+                const isSelected = state.selectedDayIndex === idx;
+                const activeClasses = isSelected ? 'bg-gray-100 dark:bg-gray-700 shadow-inner' : 'hover:bg-gray-50 dark:hover:bg-gray-750';
+
+                html += `
+                    <div onclick="selectDay(${idx})" class="cursor-pointer p-4 border border-gray-200 dark:border-gray-700 rounded-lg transition-smooth flex items-center justify-between group ${activeClasses}">
+                        <div>
+                            <h3 class="font-bold text-gray-800 dark:text-gray-200 group-hover:${theme.text} transition-colors">${day.date}</h3>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${day.title}</p>
+                        </div>
+                        <div class="text-right flex flex-col items-end">
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400 group-hover:${theme.text} transition-colors"></i>
+                            <span class="text-[10px] text-gray-400 mt-1">${day.totalDistance}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // 3. 詳細・ルート (右ペイン)
+        function renderDetailPane() {
+            const container = document.getElementById('detailContainer');
+            const header = document.getElementById('pane3Header');
+
+            if (!state.selectedProjectId || state.selectedDayIndex === null) {
+                header.innerHTML = `<p class="text-sm text-gray-500 text-center w-full">Dayを選択してください</p>`;
+                container.innerHTML = `
+                    <div class="flex h-full items-center justify-center text-gray-400">
+                        <div class="text-center">
+                            <i data-lucide="map-pin" class="w-12 h-12 mx-auto mb-4 opacity-50"></i>
+                            <p>左側のリストからルートを選択してください</p>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            const proj = RALLY_DATA[state.selectedProjectId];
+            const day = proj.days[state.selectedDayIndex];
+            const theme = THEMES[proj.color];
+            const isCompletedProj = proj.id === 'dohoku_cleared';
+
+            header.innerHTML = `
+                <div>
+                    <h2 class="font-bold text-xl text-gray-800 dark:text-gray-100">${day.date}</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">${day.title}</p>
+                </div>
+                <div class="bg-gray-100 dark:bg-gray-700 px-3 py-1 rounded-full text-xs font-mono text-gray-600 dark:text-gray-300">
+                    計 ${day.totalDistance}
+                </div>
+            `;
+
+            let html = '';
+            
+            day.blocks.forEach(block => {
+                let blockDist = 0;
+                block.points.forEach(p => {
+                    if (p.distance && p.distance !== '-') {
+                        const num = parseInt(p.distance.replace(/[^0-9]/g, ''), 10);
+                        if (!isNaN(num)) blockDist += num;
+                    }
+                });
+                const distBadge = blockDist > 0 ? `<span class="ml-2 text-[10px] bg-gray-200 dark:bg-gray-700 px-2 py-0.5 rounded text-gray-600 dark:text-gray-300">約${blockDist}km</span>` : '';
+
+                html += `
+                    <div class="mb-8">
+                        <div class="flex justify-between items-center mb-4 sticky top-0 bg-gray-50/90 dark:bg-gray-900/90 backdrop-blur-sm z-10 py-2 border-b dark:border-gray-700">
+                            <h3 class="font-bold text-base flex items-center text-gray-800 dark:text-gray-200">
+                                <i data-lucide="map" class="w-4 h-4 mr-2 ${theme.text}"></i>
+                                ${block.title} ${distBadge}
+                            </h3>
+                            ${!isCompletedProj && proj.id !== 'all_stations' ? `
+                                <button onclick="startNavi('${proj.id}', '${block.blockId}')" class="${theme.bg} hover:brightness-110 text-white px-3 py-1.5 rounded text-xs font-bold shadow-sm transition-smooth flex items-center gap-1">
+                                    <i data-lucide="navigation" class="w-3 h-3"></i> Google Maps
+                                </button>
+                            ` : ''}
+                        </div>
+                        
+                        <div class="relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-gray-300 dark:before:via-gray-600 before:to-transparent">
+                `;
+
+                block.points.forEach((point, pIdx) => {
+                    const actualRallyId = point.originalRallyId || proj.id;
+                    const completedTime = state.completed[actualRallyId] ? state.completed[actualRallyId][point.id] : null;
+                    const isCompleted = !!completedTime;
+                    
+                    const isStation = point.type === 'station';
+                    const isGoal = point.type === 'goal';
+                    const isStart = point.type === 'start';
+                    const isWaypoint = point.type === 'waypoint';
+                    
+                    let markerClass = 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600';
+                    let markerIcon = `<span class="text-xs font-bold text-gray-500">${point.num || ''}</span>`;
+                    
+                    if (isStart) {
+                        markerClass = 'bg-gray-800 dark:bg-gray-200 border-gray-800 dark:border-gray-200';
+                        markerIcon = '<i data-lucide="play" class="w-3 h-3 text-white dark:text-gray-900"></i>';
+                    } else if (isGoal) {
+                        markerClass = 'bg-red-500 border-red-500';
+                        markerIcon = '<i data-lucide="flag" class="w-4 h-4 text-white"></i>';
+                    } else if (isWaypoint) {
+                        markerClass = 'bg-blue-500 border-blue-500';
+                        markerIcon = `<span class="text-[10px] font-bold text-white">${point.num}</span>`;
+                    } else if (isCompleted) {
+                        markerClass = `${theme.bg} border-transparent`;
+                        markerIcon = '<i data-lucide="check" class="w-4 h-4 text-white"></i>';
+                    } else if (isStation) {
+                        markerClass = `bg-white dark:bg-gray-800 border-2 ${theme.border}`;
+                        markerIcon = `<span class="text-xs font-bold ${theme.text}">${point.num}</span>`;
+                    }
+
+                    const canCheck = isStation && actualRallyId !== 'dohoku_cleared';
+
+                    html += `
+                        <div class="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active mb-4">
+                            <!-- マーカー -->
+                            <div class="flex items-center justify-center w-10 h-10 rounded-full border-2 shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 transition-colors ${markerClass} ${canCheck ? 'cursor-pointer hover:scale-110' : ''}"
+                                ${canCheck ? `onclick="toggleCheck('${actualRallyId}', '${point.id}')" title="クリックでチェック/解除"` : ''}>
+                                ${markerIcon}
+                            </div>
+                            
+                            <!-- カード -->
+                            <div class="w-[calc(100%-3rem)] md:w-[calc(50%-2.5rem)] p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm ${isCompleted ? 'opacity-70 bg-gray-50 dark:bg-gray-800/80' : 'hover:shadow-md'} transition-smooth">
+                                <div class="flex justify-between items-start mb-1">
+                                    <h4 class="font-bold text-sm ${isCompleted ? 'line-through text-gray-500' : 'text-gray-800 dark:text-gray-200'}">${point.name}</h4>
+                                    <span class="text-[10px] font-mono bg-gray-100 dark:bg-gray-700 px-1.5 rounded text-gray-500">${point.time}</span>
+                                </div>
+                                <div class="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                    ${point.distance !== '-' ? `<span><i data-lucide="car" class="w-3 h-3 inline mr-0.5"></i>${point.distance}</span>` : ''}
+                                    ${point.memo ? `<span class="${theme.text}"><i data-lucide="info" class="w-3 h-3 inline mr-0.5"></i>${point.memo}</span>` : ''}
+                                </div>
+                                
+                                <!-- 日時記録表示エリア -->
+                                ${isCompleted && canCheck ? `
+                                    <div class="mt-2 pt-2 border-t border-gray-100 dark:border-gray-700 flex items-center text-[10px] ${theme.text} font-mono font-bold">
+                                        <i data-lucide="clock" class="w-3 h-3 mr-1"></i> ${completedTime} 達成！
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `</div></div>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // ============================================
+        // ナビ機能
+        // ============================================
+        function startNavi(rallyId, blockId) {
+            const data = RALLY_DATA[rallyId];
+            let targetBlock = null;
+            data.days.forEach(d => d.blocks.forEach(b => { if (b.blockId === blockId) targetBlock = b; }));
+            if (!targetBlock) return;
+
+            const allRallyPoints = data.days.flatMap(d => d.blocks.flatMap(b => b.points));
+            const blockStartIndex = allRallyPoints.findIndex(p => p.id === targetBlock.points[0].id);
+            if (blockStartIndex === -1) return;
+
+            const remainingPoints = allRallyPoints.slice(blockStartIndex);
+            let pointsToVisit = remainingPoints.filter(p => {
+                if (p.type === 'station') {
+                    const checkId = p.originalRallyId || rallyId;
+                    return !(state.completed[checkId] && state.completed[checkId][p.id]);
+                }
+                return true;
+            });
+
+            if (pointsToVisit.length === 0) {
+                showToast('この先の区間はすべてチェック済みです', 'success');
+                return;
+            }
+
+            const MAX_WAYPOINTS = 9;
+            let originQuery = '';
+            let waypoints = [];
+            let destQuery = '';
+
+            const firstTarget = pointsToVisit[0];
+            const firstTargetIndexInAll = allRallyPoints.findIndex(p => p.id === firstTarget.id);
+
+            if (firstTarget.type === 'start') {
+                originQuery = firstTarget.query;
+                pointsToVisit.shift();
+            } else if (firstTargetIndexInAll > 0) {
+                originQuery = allRallyPoints[firstTargetIndexInAll - 1].query;
+            }
+
+            if (pointsToVisit.length === 0) {
+                if (originQuery) {
+                    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(originQuery)}&dir_action=navigate`;
+                    window.open(url, '_blank');
+                    showToast('Google Mapsを起動しました', 'info');
+                }
+                return;
+            }
+
+            const maxPointsToTake = Math.min(pointsToVisit.length, MAX_WAYPOINTS + 1);
+            const selectedPoints = pointsToVisit.slice(0, maxPointsToTake);
+
+            destQuery = selectedPoints[selectedPoints.length - 1].query;
+            if (selectedPoints.length > 1) {
+                waypoints = selectedPoints.slice(0, -1).map(p => p.query);
+            }
+
+            let originParam = originQuery ? `&origin=${encodeURIComponent(originQuery)}` : '';
+            let waypointsParam = waypoints.length > 0 ? `&waypoints=${waypoints.map(q => encodeURIComponent(q)).join('|')}` : '';
+
+            const url = `https://www.google.com/maps/dir/?api=1${originParam}&destination=${encodeURIComponent(destQuery)}${waypointsParam}&dir_action=navigate`;
+            
+            window.open(url, '_blank');
+            showToast(`Google Maps起動 (経由地: ${waypoints.length}件)`, 'info');
+        }
+
+        // ============================================
+        // 初期化
+        // ============================================
+        function init() {
+            loadData();
+            updateMobileView();
+            renderAll();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
